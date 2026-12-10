@@ -6,6 +6,10 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import csv
+import questionary #pip install questionary
+# TODO Add questionary selection, where people can select what data they want to see
+# use something along the line of 
+#choice = questionary.select("What do you want to see?",choices=["a", "b", "c"]).ask()
 
 #-------------------------
 # Create vars & Qs as CONSTs
