@@ -7,10 +7,24 @@ import numpy as np
 import matplotlib.pyplot as plt
 import csv
 import questionary #pip install questionary
-# TODO Add questionary selection, where people can select what data they want to see
-# use something along the line of 
-#choice = questionary.select("What do you want to see?",choices=["a", "b", "c"]).ask()
+"""
+========
+  TODO 
+========
 
+Add questionary selection, where people can select what data they want to see
+use something along the line of 
+choice = questionary.select("What do you want to see?",choices=["a", "b", "c"]).ask()
+
+Separate the file into separate files like: constants.py, parser.py, analysis.py, graphs.py, main.py
+
+Add better error handleing around lines 260-280 to remove any way of getting ZeroDivisionError
+
+Integrate scripts_for_graphs.py into this
+
+Add Final (from typing import Final)
+implement by adding to constant via type hinting to remove errors around changing the consts names
+"""
 #-------------------------
 # Create vars & Qs as CONSTs
 #-------------------------
