@@ -100,10 +100,10 @@ FAMILIARITY             = "Q23. Before completing this questionnaire, how famili
 
 ALL_QUESTION_ARRAY      = [
     CONSENT_STATEMENT, AGE, EMPLOYMENT_STATUS, JOB, UNEMPLOYMENT_LENGTH, AI_UNEMPLOYMENT, AUTO_REPLACED, 
-    SOME_AUTO_TASKS, AI_ADOPTIONS, CHANGE_SKILLS, REDUCE_OPPORTUNITY, OTHER, IDK_CONTRIBUTE, HIGHEST_EDUCATION, 
+    SOME_AUTO_TASKS, AI_ADOPTIONS, CHANGE_SKILLS, REDUCE_OPPORTUNITY, OTHER_AI_EFFECT, IDK_CONTRIBUTE, HIGHEST_EDUCATION, 
     EVER_USED_AI, FREQUENCY_USE, CHATGPT, COPILOT, GEMINI, CLAUDE, PERPLEXITY, OTHER_AI,
     WRITING, RESEARCH, DATA_ANALYSIS, CODEING, ADMINISTRATIVE, COMMUNICATE, CREATIVE, TRANSLATE, PLANNING, EDUCATION, OTHER_USE,
-    LOW_SKILL, MEDIUM_SKILL, HIGH_SKILL, CLERICS, PROFESSIONAL, MANUAL, CREATIVE_WORKERS, CUSTOMER_SERVICE, MANAGERS, OTHER, IDK_DISPLACE,
+    LOW_SKILL, MEDIUM_SKILL, HIGH_SKILL, CLERICS, PROFESSIONAL, MANUAL, CREATIVE_WORKERS, CUSTOMER_SERVICE, MANAGERS, OTHER_DISPLACEMENT, IDK_DISPLACE,
     WAGES_HIGH_SKILL, WAGES_LOW_SKILL, INEQUALITY, Δ_EMPLOYMENT, Δ_WAGES, DIFF_EDU_SKILL, ACCESS_TECH, PRODUCTIVITY_UP, 
     OWNERSHIP, TAX_REDISTRIBUTE, RETENTION_EDU, NEW_JOBS, OTHER_INFULENCE, IDK_INFULENCE, EDUCATION_NEGATIVE, MOST_EFF_POLICY, FAMILIARITY
 ]
@@ -214,25 +214,37 @@ if __name__ == "__main__":
     # # Quantity of GCSE students that use AI
     # GCSE_students     = df_students[df_students[HIGHEST_EDUCATION] == "GCSE/equivalent or below"]
     # GCSE_AI           = GCSE_students[GCSE_students[EVER_USED_AI] == "Yes"]
-    # percentage_GCSE   = len(GCSE_AI) / len(GCSE_students) * 100
+    # if len(GCSE_students) > 0:
+    #     percentage_GCSE = len(GCSE_AI) / len(GCSE_students) * 100
+    # else:
+    #     percentage_GCSE = 0
     # print(f"Percentage of students (with highest education at GCSE or below) that use AI: {percentage_GCSE:.1f}%, from a total of {len(GCSE_students)}")
 
     # # Quantity of A Level students that use AI
     # AL_students       = df_students[df_students[HIGHEST_EDUCATION] == "A-level/equivalent"]
     # AL_AI             = AL_students[AL_students[EVER_USED_AI] == "Yes"]
-    # percentage_AL     = len(AL_AI) / len(AL_students) * 100
+    # if len(GCSE_students) > 0:
+    #     percentage_AL = len(AL_AI) / len(AL_students) * 100
+    # else:
+    #     percentage_AL = 0
     # print(f"Percentage of students (with highest education at A Level) that use AI: {percentage_AL:.1f}%, from a total of {len(AL_students)}")
 
     # # Quantity of Undergraduate degree students that use AI
     # Under_students    = df_students[df_students[HIGHEST_EDUCATION] == "Undergraduate degree"]
     # Under_AI          = Under_students[Under_students[EVER_USED_AI] == "Yes"]
-    # percentage_Under  = len(Under_AI) / len(Under_students) * 100
+    # if len(GCSE_students) > 0:
+    #     percentage_Under = len(Under_AI) / len(Under_students) * 100
+    # else:
+    #     percentage_Under = 0
     # print(f"Percentage of students (with highest education at an Undergraduate degree) that use AI: {percentage_Under:.1f}%, from a total of {len(Under_students)}")
 
     # # Quantity of Postgraduate degree students that use AI
     # Post_students     = df_students[df_students[HIGHEST_EDUCATION] == "Postgraduate degree"]
     # Post_AI           = Post_students[Post_students[EVER_USED_AI] == "Yes"]
-    # percentage_Post   = len(Post_AI) / len(Post_students) * 100
+    # if len(GCSE_students) > 0:
+    #     percentage_Post = len(Post_AI) / len(Post_students) * 100
+    # else:
+    #     percentage_Post = 0
     # print(f"Percentage of students (with highest education at a Postgraduate degree) that use AI: {percentage_Post:.1f}%, from a total of {len(Post_students)}")
 
     # # Under 18 that use AI
