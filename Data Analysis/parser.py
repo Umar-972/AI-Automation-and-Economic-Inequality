@@ -2,115 +2,111 @@
 # Import libs
 #-------------------------
 
+from pathlib import Path
+from typing import Final
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as plt
 import csv
-import questionary #pip install questionary
+import questionary
+
 """
 ========
   TODO 
 ========
 
-Add questionary selection, where people can select what data they want to see
+1) Add questionary selection, where people can select what data they want to see
 use something along the line of 
 choice = questionary.select("What do you want to see?",choices=["a", "b", "c"]).ask()
 
-Separate the file into separate files like: constants.py, parser.py, analysis.py, graphs.py, main.py
+2) Add better error handleing around lines 260-280 to remove any way of getting ZeroDivisionError
 
-Add better error handleing around lines 260-280 to remove any way of getting ZeroDivisionError
-
-Integrate scripts_for_graphs.py into this
-
-Add Final (from typing import Final)
-implement by adding to constant via type hinting to remove errors around changing the consts names
 """
 #-------------------------
 # Create vars & Qs as CONSTs
 #-------------------------
 
-consent                 = "Yes, I agree"    # The exact answer that counts as giving consent
+consent                 :Final[str] = "Yes, I agree"    # The exact answer that counts as giving consent
 consent_given           = 0                 # Counts people who agreed
 no_consent              = 0                 # Counts people who did not agree
 kept_rows               = []                # Will hold only the rows of people who agreed
 
-CONSENT_STATEMENT       = "Do you agree to participate?"
-AGE                     = "What is your age?"
-EMPLOYMENT_STATUS       = "What is your current employment status?"
-JOB                     = "Q3. What is your sector?"
-UNEMPLOYMENT_LENGTH     = "Q3A. How long have you been unemployed?"
-AI_UNEMPLOYMENT         = "Q3B. To what extent do you think AI or automation contributed to you becoming unemployed?"
+CONSENT_STATEMENT       :Final[str] = "Do you agree to participate?"
+AGE                     :Final[str] = "What is your age?"
+EMPLOYMENT_STATUS       :Final[str] = "What is your current employment status?"
+JOB                     :Final[str] = "Q3. What is your sector?"
+UNEMPLOYMENT_LENGTH     :Final[str] = "Q3A. How long have you been unemployed?"
+AI_UNEMPLOYMENT         :Final[str] = "Q3B. To what extent do you think AI or automation contributed to you becoming unemployed?"
 
-AUTO_REPLACED           = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (My previous job was replaced by automation)"
-SOME_AUTO_TASKS         = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (Some tasks in my previous job were automated, reducing the number of workers needed)"
-AI_ADOPTIONS            = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (My previous employer adopted AI and reduced staffing)"
-CHANGE_SKILLS           = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (AI changed the skills required for my previous job)"
-REDUCE_OPPORTUNITY      = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (I believe AI reduced opportunities in my previous occupation)"
-OTHER_AI_EFFECT         = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (Other)"
-IDK_CONTRIBUTE          ="Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (I don't think AI or automation contributed)"
+AUTO_REPLACED           :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (My previous job was replaced by automation)"
+SOME_AUTO_TASKS         :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (Some tasks in my previous job were automated, reducing the number of workers needed)"
+AI_ADOPTIONS            :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (My previous employer adopted AI and reduced staffing)"
+CHANGE_SKILLS           :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (AI changed the skills required for my previous job)"
+REDUCE_OPPORTUNITY      :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (I believe AI reduced opportunities in my previous occupation)"
+OTHER_AI_EFFECT         :Final[str] = "Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (Other)"
+IDK_CONTRIBUTE          :Final[str] ="Q3C. If you think AI or automation contributed to your unemployment, how? Select all that apply. (I don't think AI or automation contributed)"
 
-HIGHEST_EDUCATION       = "Q4. What is your highest level of education?"
-EVER_USED_AI            = "Q5. Have you ever used generative AI for work?"
-FREQUENCY_USE           = "Q6. How frequently do you use generative AI?"
+HIGHEST_EDUCATION       :Final[str] = "Q4. What is your highest level of education?"
+EVER_USED_AI            :Final[str] = "Q5. Have you ever used generative AI for work?"
+FREQUENCY_USE           :Final[str] = "Q6. How frequently do you use generative AI?"
 
-CHATGPT                 = "Q7. Which generative AI tools have you used? Select all that apply. (ChatGPT)"
-COPILOT                 = "Q7. Which generative AI tools have you used? Select all that apply. (Microsoft Copilot)"
-GEMINI                  = "Q7. Which generative AI tools have you used? Select all that apply. (Google Gemini)"
-CLAUDE                  = "Q7. Which generative AI tools have you used? Select all that apply. (Claude)"
-PERPLEXITY              = "Q7. Which generative AI tools have you used? Select all that apply. (Perplexity)"
-OTHER_AI                = "Q7. Which generative AI tools have you used? Select all that apply. (Other)"
+CHATGPT                 :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (ChatGPT)"
+COPILOT                 :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (Microsoft Copilot)"
+GEMINI                  :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (Google Gemini)"
+CLAUDE                  :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (Claude)"
+PERPLEXITY              :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (Perplexity)"
+OTHER_AI                :Final[str] = "Q7. Which generative AI tools have you used? Select all that apply. (Other)"
 
-WRITING                 = "Q8. What do you mainly use generative AI for? Select all that apply. (Writing/editing)"
-RESEARCH                = "Q8. What do you mainly use generative AI for? Select all that apply. (Research/information gathering)"
-DATA_ANALYSIS           = "Q8. What do you mainly use generative AI for? Select all that apply. (Data analysis)"
-CODEING                 = "Q8. What do you mainly use generative AI for? Select all that apply. (Coding/programming)"
-ADMINISTRATIVE          = "Q8. What do you mainly use generative AI for? Select all that apply. (Administrative tasks)"
-COMMUNICATE             = "Q8. What do you mainly use generative AI for? Select all that apply. (Customer service/communication)"
-CREATIVE                = "Q8. What do you mainly use generative AI for? Select all that apply. (Creative/design work)"
-TRANSLATE               = "Q8. What do you mainly use generative AI for? Select all that apply. (Translation)"
-PLANNING                = "Q8. What do you mainly use generative AI for? Select all that apply. (Planning/organisation)"
-EDUCATION               = "Q8. What do you mainly use generative AI for? Select all that apply. (Learning/education)"
-OTHER_USE               = "Q8. What do you mainly use generative AI for? Select all that apply. (Other)"
+WRITING                 :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Writing/editing)"
+RESEARCH                :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Research/information gathering)"
+DATA_ANALYSIS           :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Data analysis)"
+CODEING                 :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Coding/programming)"
+ADMINISTRATIVE          :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Administrative tasks)"
+COMMUNICATE             :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Customer service/communication)"
+CREATIVE                :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Creative/design work)"
+TRANSLATE               :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Translation)"
+PLANNING                :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Planning/organisation)"
+EDUCATION               :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Learning/education)"
+OTHER_USE               :Final[str] = "Q8. What do you mainly use generative AI for? Select all that apply. (Other)"
 
-TIME_SAVING             = "Q9. Approximately how much time does generative AI save you each week?"
-EMPLOYER_AI_KNOW        = "Q10. Does your current employer or organisation know that you use AI?"
-AI_POLICY               = "Q11. Does your current employer or organisation have a policy regarding AI use?"
-AI_CHANGED_TASKS        = "Q12. Has AI or automation changed the tasks you perform in your current work?"
-PRODUCTIVITY            = "Q13. What effect has AI had on your productivity at work?"
-REPLACEMENT_WORRY       = "Q14. How concerned are you that AI or automation could replace some or all of the tasks associated with your current or most recent job within the next 10 years?"
-EFFECTS_OF_AI           = "Q15. What do you think the overall effect of AI and automation will be on employment over the next 10 years?"
+TIME_SAVING             :Final[str] = "Q9. Approximately how much time does generative AI save you each week?"
+EMPLOYER_AI_KNOW        :Final[str] = "Q10. Does your current employer or organisation know that you use AI?"
+AI_POLICY               :Final[str] = "Q11. Does your current employer or organisation have a policy regarding AI use?"
+AI_CHANGED_TASKS        :Final[str] = "Q12. Has AI or automation changed the tasks you perform in your current work?"
+PRODUCTIVITY            :Final[str] = "Q13. What effect has AI had on your productivity at work?"
+REPLACEMENT_WORRY       :Final[str] = "Q14. How concerned are you that AI or automation could replace some or all of the tasks associated with your current or most recent job within the next 10 years?"
+EFFECTS_OF_AI           :Final[str] = "Q15. What do you think the overall effect of AI and automation will be on employment over the next 10 years?"
 
-LOW_SKILL               = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Low-skilled workers)"
-MEDIUM_SKILL            = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Medium-skilled workers)"
-HIGH_SKILL              = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Highly skilled workers)"
-CLERICS                 = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Administrative/clerical workers)"
-PROFESSIONAL            = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Professional workers)"
-MANUAL                  = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Manual workers)"
-CREATIVE_WORKERS        = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Creative workers)"
-CUSTOMER_SERVICE        = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Customer service workers)"
-MANAGERS                = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Managers)"
-OTHER_DISPLACEMENT      = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Other)"
-IDK_DISPLACE            ="Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Don't know)"
+LOW_SKILL               :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Low-skilled workers)"
+MEDIUM_SKILL            :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Medium-skilled workers)"
+HIGH_SKILL              :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Highly skilled workers)"
+CLERICS                 :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Administrative/clerical workers)"
+PROFESSIONAL            :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Professional workers)"
+MANUAL                  :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Manual workers)"
+CREATIVE_WORKERS        :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Creative workers)"
+CUSTOMER_SERVICE        :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Customer service workers)"
+MANAGERS                :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Managers)"
+OTHER_DISPLACEMENT      :Final[str] = "Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Other)"
+IDK_DISPLACE            :Final[str] ="Q16. Which groups do you think are most likely to experience job displacement as a result of AI and automation? . (Don't know)"
 
-WAGES_HIGH_SKILL        = "Q17. What effect do you think AI and automation will have on the wages of highly skilled workers over the next 10 years?"
-WAGES_LOW_SKILL         = "Q18. What effect do you think AI and automation will have on the wages of low-skilled workers over the next 10 years?"
-INEQUALITY              = "Q19. What overall effect do you think AI and automation will have on economic inequality in developed economies over the next 10–20 years?"
+WAGES_HIGH_SKILL        :Final[str] = "Q17. What effect do you think AI and automation will have on the wages of highly skilled workers over the next 10 years?"
+WAGES_LOW_SKILL         :Final[str] = "Q18. What effect do you think AI and automation will have on the wages of low-skilled workers over the next 10 years?"
+INEQUALITY              :Final[str] = "Q19. What overall effect do you think AI and automation will have on economic inequality in developed economies over the next 10–20 years?"
 
-Δ_EMPLOYMENT            = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Changes in employment)"
-Δ_WAGES                 = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Changes in wages)"
-DIFF_EDU_SKILL          = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Differences in education and skills)"
-ACCESS_TECH             = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Access to AI technology)"
-PRODUCTIVITY_UP         = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Productivity increases)"
-OWNERSHIP               = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Ownership of AI-related companies/capital)"
-TAX_REDISTRIBUTE        = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Government taxation and redistribution)"
-RETENTION_EDU           = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Education and retraining)"
-NEW_JOBS                = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Creation of new industries and jobs)"
-OTHER_INFULENCE         = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Other)"
-IDK_INFULENCE           = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Don't know)"
+Δ_EMPLOYMENT            :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Changes in employment)"
+Δ_WAGES                 :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Changes in wages)"
+DIFF_EDU_SKILL          :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Differences in education and skills)"
+ACCESS_TECH             :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Access to AI technology)"
+PRODUCTIVITY_UP         :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Productivity increases)"
+OWNERSHIP               :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Ownership of AI-related companies/capital)"
+TAX_REDISTRIBUTE        :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Government taxation and redistribution)"
+RETENTION_EDU           :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Education and retraining)"
+NEW_JOBS                :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Creation of new industries and jobs)"
+OTHER_INFULENCE         :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Other)"
+IDK_INFULENCE           :Final[str] = "Q20. Which factors do you think will have the greatest influence on whether AI increases or decreases economic inequality? . (Don't know)"
 
-EDUCATION_NEGATIVE      = "Q21. How important do you think education and retraining will be in reducing potential negative effects of AI on workers? 1 — Not at all important; 5 — Extremely important."
-MOST_EFF_POLICY         = "Q22. Which policy do you think would be most effective at reducing potential inequality associated with AI?"
-FAMILIARITY             = "Q23. Before completing this questionnaire, how familiar were you with the idea that AI could affect economic inequality?"
+EDUCATION_NEGATIVE      :Final[str] = "Q21. How important do you think education and retraining will be in reducing potential negative effects of AI on workers? 1 — Not at all important; 5 — Extremely important."
+MOST_EFF_POLICY         :Final[str] = "Q22. Which policy do you think would be most effective at reducing potential inequality associated with AI?"
+FAMILIARITY             :Final[str] = "Q23. Before completing this questionnaire, how familiar were you with the idea that AI could affect economic inequality?"
 
 ALL_QUESTION_ARRAY      = [
     CONSENT_STATEMENT, AGE, EMPLOYMENT_STATUS, JOB, UNEMPLOYMENT_LENGTH, AI_UNEMPLOYMENT, AUTO_REPLACED, 

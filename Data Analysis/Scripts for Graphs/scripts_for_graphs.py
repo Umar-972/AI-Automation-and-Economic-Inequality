@@ -15,7 +15,7 @@ employment_status   : list = ["Full-time employee", "Part-time employee", "Self-
 unemployment_status : str  = "Unemployed"
 student             : str  = "Student"
 retired             : str  = "Retired"
-consent             : str  = "Yes, I agree"    # The exact answer that counts as giving consent
+consent             : str  = "Yes, I agree"
 EMPLOYMENT_STATUS = "What is your current employment status?"
 #-------------------------
 # Subprograms
