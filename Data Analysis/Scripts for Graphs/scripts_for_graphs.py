@@ -6,8 +6,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
 from typing import Final
-import questionary
-from questionary import Style
+from questionary import Style, Separator, questionary
 import sys
 import time
 
@@ -37,16 +36,20 @@ consent             :Final[str]  = "Yes, I agree"
 EMPLOYMENT_STATUS   :Final[str]  = "What is your current employment status?"
 
 custom_style = Style([
-    ("pointer", "fg:#ff0066 bold"),        # Color/style of the arrow (»)
+    ("pointer", "fg:#ff0066 bold"),        # style of the arrow (»)
     ("highlighted", "fg:#ff0066 bold underline"),  # Text when highlighted
     ("answer", "fg:#00ff00 bold"),         # Text after you press Enter
     ("qmark", "fg:#673ab7 bold"),          # The '?' symbol
 ])
 
 #-------------------------
-# Subprograms
+# Subprograms and Classes
 #-------------------------
 
+class BlankLine(Separator): # Creates a completly balnck line by usieng Separator, from questionary, as its base
+    def __init__(self):
+        super().__init__(" ")
+        
 def failsafe() -> dict[str, Path]:
     BASE_DIR = Path(__file__).resolve().parent
     PROJECT_DIR = BASE_DIR.parent
@@ -141,10 +144,36 @@ def parse_unemployed_csv_monthly(unemployment_data_file):
     df_unemployment_monthly = pd.read_csv(unemployment_data_file,header=None, nrows=219)
     return df_unemployment_monthly
 
-# TODO complete so questionary is just a subprogram instead 
 def ask_question():
-    pass
-# Three industrial revolutions
+    while True:
+        choice = questionary.select("What do you want to see? (Use up/down keys to select): ",
+            choices=[
+                Separator("───x Data from survey x───"),
+                "1) Sample demographic",
+                BlankLine(),
+                Separator("───x Recent unemployemnt data x───"),
+                "2) Unemployment rates from 2020-2025",
+                "3) Unemployment from 1971-2025 Quarterly",
+                BlankLine(),
+                Separator("───x Unemployemnt data from Industrial Revolutions x───"),
+                "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)",
+                "5) UK Unemployment Rates, 1760-1840 (Second Industrial Revolution)",
+                "6) UK Unemployment Rates, 1760-1840 (Third Industrial Revolution)",
+                BlankLine(),
+                BlankLine(),
+                "Exit"], style=custom_style).ask()
+        
+        if choice == "Exit":
+            time.sleep(0.5)
+            print("...")
+            time.sleep(0.5)
+            print("System exited")
+            print("...")
+            sys.exit()
+            
+        return choice
+
+# Three industrial revolution time periods
 # 1 = 1760 to 1840
 # 2 = 1870 to 1914
 # 3 = 1950 to 1970
@@ -206,15 +235,15 @@ def parse_UNRTUKA_third(file):
 if __name__ == "__main__":
     
     # Load file paths with failsafe func to ensure files are present and in correct position
-    files = failsafe() # Validate paths before processing data
+    files = failsafe()
     
-    # Load survey data
+    # Load survey data from data.csv
     df, consent_given, no_consent = to_df(files["data"], consent)
 
     # Separate respondents by employment status
     (df_full_time_employed, df_part_time_employed, df_self_employed, df_unemployed, df_students, de_retirees, pie_val) = employed_unemployed(df)
 
-    # Load unemployment statistics
+    # Load unemployment stats
     (df_unemployment_anual, years, rates_anual, final_5_yr, final_5_rates) = parse_unemployed_csv_anual(files["annual"])
     (df_unemployment_quarterly, quarters, rates_quarterly,) = parse_unemployed_csv_quarterly(files["quarterly"])
     df_unemployment_monthly = (parse_unemployed_csv_monthly(files["monthly"]))
@@ -234,19 +263,13 @@ if __name__ == "__main__":
     #-------------------------
     # Show Figures 
     #-------------------------
-    print("┌──────────────────────────────────────────┐")
-    print("│         Unemployment Data Explorer       │")
-    print("└──────────────────────────────────────────┘")
     
-    choice = questionary.select("What do you want to see?",
-                                choices=[
-                                    "1) Sample demographic",
-                                    "2) Unemployment rates from 2020-2025",
-                                    "3) Unemployment from 1971-2025 Quarterly",
-                                    "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)",
-                                    "5) UK Unemployment Rates, 1760-1840 (Second Industrial Revolution)",
-                                    "6) UK Unemployment Rates, 1760-1840 (Third Industrial Revolution)",
-                                    "7) Exit"], style=custom_style).ask()
+    # Decor
+    print("┌───────────────────────────────────────────┐")
+    print("│       AI & Automation Data Explorer       │")
+    print("└───────────────────────────────────────────┘")
+    
+    choice = ask_question()
     
     if choice == "1) Sample demographic":
         # TODO: add age separation charts etc 
@@ -266,7 +289,6 @@ if __name__ == "__main__":
         plt.savefig("Data Analysis/Graphs/Fig1.png")
         plt.show()
         plt.close()
-        sys.exit()
         
     if choice == "2) Unemployment rates from 2020-2025":
         # Fig2.png
@@ -291,14 +313,6 @@ if __name__ == "__main__":
         plt.show()
         plt.close()
         sys.exit()
-    
-    if choice == "7) Exit":
-            time.sleep(0.5)
-            print("...")
-            time.sleep(0.5)
-            print("System exited")
-            print("...")
-            sys.exit()
             
     # sys.exit()
     # Fig4a.png
