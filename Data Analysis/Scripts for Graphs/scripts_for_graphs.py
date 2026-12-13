@@ -5,18 +5,44 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
+from typing import Final
+import questionary
+from questionary import Style
+import sys
+import time
 
+"""
+========
+  TODO 
+========
+
+1) Add questionary selection, where people can select what graphs they want to see
+use something along the line of 
+choice = questionary.select("What do you want to see?",choices=["a", "b", "c"]).ask()
+
+2) Add  error handleing to remove any possible way of getting ZeroDivisionError
+
+3) Add better names to the graphs instead of just 'Figx.png' --> 'SimpleDescriptiveName_(Figx).png'
+ 
+"""
 #-------------------------
 # Create vars
 #-------------------------
 
-# Overall vars
-employment_status   : list = ["Full-time employee", "Part-time employee", "Self-employed"]
-unemployment_status : str  = "Unemployed"
-student             : str  = "Student"
-retired             : str  = "Retired"
-consent             : str  = "Yes, I agree"
-EMPLOYMENT_STATUS = "What is your current employment status?"
+employment_status   :Final[list] = ["Full-time employee", "Part-time employee", "Self-employed"]
+unemployment_status :Final[str]  = "Unemployed"
+student             :Final[str]  = "Student"
+retired             :Final[str]  = "Retired"
+consent             :Final[str]  = "Yes, I agree"
+EMPLOYMENT_STATUS   :Final[str]  = "What is your current employment status?"
+
+custom_style = Style([
+    ("pointer", "fg:#ff0066 bold"),        # Color/style of the arrow (»)
+    ("highlighted", "fg:#ff0066 bold underline"),  # Text when highlighted
+    ("answer", "fg:#00ff00 bold"),         # Text after you press Enter
+    ("qmark", "fg:#673ab7 bold"),          # The '?' symbol
+])
+
 #-------------------------
 # Subprograms
 #-------------------------
@@ -29,7 +55,6 @@ def failsafe() -> dict[str, Path]:
     files = {
         # Located in Data Analysis
         "data": PROJECT_DIR / "data.csv",
-        "test": PROJECT_DIR / "test_data.csv",
         
         # Located in Scripts for Graphs / Data Files
         "annual": DATA_DIR / "Unemployment_rate_annual.csv",
@@ -72,7 +97,7 @@ def employed_unemployed(df):
     # Seperate emplyed & unemployed datasets
     full_time_employed          = df[EMPLOYMENT_STATUS] == "Full-time employee"
     part_time_employed          = df[EMPLOYMENT_STATUS] == "Part-time employee"
-    self_employed               = df[EMPLOYMENT_STATUS] == "Self-employed,"
+    self_employed               = df[EMPLOYMENT_STATUS] == "Self-employed"
     unemployed                  = df[EMPLOYMENT_STATUS] == "Unemployed and currently seeking work"
     students                    = df[EMPLOYMENT_STATUS] == "Student"
     retirees                    = df[EMPLOYMENT_STATUS] == "Retired"
@@ -116,6 +141,9 @@ def parse_unemployed_csv_monthly(unemployment_data_file):
     df_unemployment_monthly = pd.read_csv(unemployment_data_file,header=None, nrows=219)
     return df_unemployment_monthly
 
+# TODO complete so questionary is just a subprogram instead 
+def ask_question():
+    pass
 # Three industrial revolutions
 # 1 = 1760 to 1840
 # 2 = 1870 to 1914
@@ -204,76 +232,106 @@ if __name__ == "__main__":
     )
 
     #-------------------------
-    # Show All Figures 
+    # Show Figures 
     #-------------------------
-
-    # Fig1.png
-    # labels = ["Full time employed","Part time employed", "Self employed","Unemployed", "Students", "Retirees"]
+    print("┌──────────────────────────────────────────┐")
+    print("│         Unemployment Data Explorer       │")
+    print("└──────────────────────────────────────────┘")
     
-    # # Keep categories with at least one respondent
-    # filtered = [(label, value) for label, value in zip(labels, pie_val) if value > 0]
-
-    # # Separate labels & vals
-    # filtered_labels = [item[0] for item in filtered]
-    # filtered_values = [item[1] for item in filtered]
+    choice = questionary.select("What do you want to see?",
+                                choices=[
+                                    "1) Sample demographic",
+                                    "2) Unemployment rates from 2020-2025",
+                                    "3) Unemployment from 1971-2025 Quarterly",
+                                    "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)",
+                                    "5) UK Unemployment Rates, 1760-1840 (Second Industrial Revolution)",
+                                    "6) UK Unemployment Rates, 1760-1840 (Third Industrial Revolution)",
+                                    "7) Exit"], style=custom_style).ask()
     
-    # plt.figure(figsize=(7, 7))
-    # plt.pie(filtered_values, labels=filtered_labels, autopct="%1.1f%%")
-    # plt.title("Employment status of respondents")
-    # plt.savefig("Data Analysis/Graphs/Fig1.png")
-    # plt.show()
+    if choice == "1) Sample demographic":
+        # TODO: add age separation charts etc 
+        # Fig1.png
+        labels = ["Full time employed","Part time employed", "Self employed","Unemployed", "Students", "Retirees"]
 
-    # Fig2.png
-    # plt.figure()
-    # plt.plot(final_5_yr, final_5_rates, marker="o")
-    # plt.title("Unemployment rates from 2020-2025")
-    # plt.savefig("Data Analysis/Graphs/Fig2.png", dpi=300, bbox_inches="tight")
-    # plt.show()
-    # plt.close()
+        # Keep categories with at least one respondent
+        filtered = [(label, value) for label, value in zip(labels, pie_val) if value > 0]
 
-    # Fig3.png
-    # plt.figure(figsize=(12, 6))
-    # plt.plot(quarters, rates_quarterly)
-    # plt.title("Unemployment from 1971-2025 Quarterly")
-    # plt.xlabel("Year")
-    # plt.ylabel("Unemployment rate (%)")
-    # plt.xticks(range(0, len(quarters), 20), quarters[::20], rotation=45) # Show label every 5 years
-    # plt.tight_layout()
-    # plt.savefig("Data Analysis/Graphs/Fig3.png", dpi=300, bbox_inches="tight")
-    # plt.show()
-    # plt.close()
+        # Separate labels & vals
+        filtered_labels = [item[0] for item in filtered]
+        filtered_values = [item[1] for item in filtered]
+        
+        plt.figure(figsize=(7, 7))
+        plt.pie(filtered_values, labels=filtered_labels, autopct="%1.1f%%")
+        plt.title("Employment status of respondents")
+        plt.savefig("Data Analysis/Graphs/Fig1.png")
+        plt.show()
+        plt.close()
+        sys.exit()
+        
+    if choice == "2) Unemployment rates from 2020-2025":
+        # Fig2.png
+        plt.figure()
+        plt.plot(final_5_yr, final_5_rates, marker="o")
+        plt.title("Unemployment rates from 2020-2025")
+        plt.savefig("Data Analysis/Graphs/Fig2.png", dpi=300, bbox_inches="tight")
+        plt.show()
+        plt.close()
+        sys.exit()
+
+    if choice == "3) Unemployment from 1971-2025 Quarterly":
+        # Fig3.png
+        plt.figure(figsize=(12, 6))
+        plt.plot(quarters, rates_quarterly)
+        plt.title("Unemployment from 1971-2025 Quarterly")
+        plt.xlabel("Year")
+        plt.ylabel("Unemployment rate (%)")
+        plt.xticks(range(0, len(quarters), 20), quarters[::20], rotation=45) # Show label every 5 years
+        plt.tight_layout()
+        plt.savefig("Data Analysis/Graphs/Fig3.png", dpi=300, bbox_inches="tight")
+        plt.show()
+        plt.close()
+        sys.exit()
     
+    if choice == "7) Exit":
+            time.sleep(0.5)
+            print("...")
+            time.sleep(0.5)
+            print("System exited")
+            print("...")
+            sys.exit()
+            
+    # sys.exit()
     # Fig4a.png
-    # plt.figure(figsize=(12, 6))
-    # plt.plot(years_60_40, rates_60_40)
-    # plt.title("UK Unemployment Rates, 1760-1840 (First Industrial Revolution)")
-    # plt.xlabel("Year")
-    # plt.ylabel("Unemployment rate (%)")
-    # plt.xticks(years_60_40[::4], rotation=45)
-    # plt.tight_layout()
-    # plt.savefig("Data Analysis/Graphs/Fig4a.png", dpi=300)
-    # plt.show()
-    # plt.close()
+    plt.figure(figsize=(12, 6))
+    plt.plot(years_60_40, rates_60_40)
+    plt.title("UK Unemployment Rates, 1760-1840 (First Industrial Revolution)")
+    plt.xlabel("Year")
+    plt.ylabel("Unemployment rate (%)")
+    plt.xticks(years_60_40[::4], rotation=45)
+    plt.tight_layout()
+    plt.savefig("Data Analysis/Graphs/Fig4a.png", dpi=300)
+    plt.show()
+    plt.close()
     
-    # Fig4a.png
-    # plt.figure(figsize=(12, 6))
-    # plt.plot(years_50_70, rates_50_70, marker="o")
-    # plt.title("UK Unemployment Rates, 1950-1970 (Third Industrial Revolution)")
-    # plt.xlabel("Year")
-    # plt.ylabel("Unemployment rate (%)")
-    # plt.xticks(years_50_70[::2], rotation=45)
-    # plt.tight_layout()
-    # plt.savefig("Data Analysis/Graphs/Fig4.png", dpi=300, bbox_inches="tight")
-    # plt.show()
-
-    # # Fig4b.png
-    # plt.figure(figsize=(12, 6))
-    # plt.plot(years_70_14, rates_70_14, marker="o")
-    # plt.title("UK Unemployment Rates, 1870-1914 (Second Industrial Revolution)")
-    # plt.xlabel("Year")
-    # plt.ylabel("Unemployment rate (%)")
-    # plt.xticks(years_70_14[::2], rotation=45)
-    # plt.tight_layout()
-    # plt.savefig("Data Analysis/Graphs/Fig4b.png", dpi=300, bbox_inches="tight")
-    # plt.show()
-    # plt.close()
+    # Fig4b.png
+    plt.figure(figsize=(12, 6))
+    plt.plot(years_70_14, rates_70_14, marker="o")
+    plt.title("UK Unemployment Rates, 1870-1914 (Second Industrial Revolution)")
+    plt.xlabel("Year")
+    plt.ylabel("Unemployment rate (%)")
+    plt.xticks(years_70_14[::2], rotation=45)
+    plt.tight_layout()
+    plt.savefig("Data Analysis/Graphs/Fig4b.png", dpi=300, bbox_inches="tight")
+    plt.show()
+    plt.close()
+    
+    # Fig4c.png
+    plt.figure(figsize=(12, 6))
+    plt.plot(years_50_70, rates_50_70, marker="o")
+    plt.title("UK Unemployment Rates, 1950-1970 (Third Industrial Revolution)")
+    plt.xlabel("Year")
+    plt.ylabel("Unemployment rate (%)")
+    plt.xticks(years_50_70[::2], rotation=45)
+    plt.tight_layout()
+    plt.savefig("Data Analysis/Graphs/Fig4c.png", dpi=300, bbox_inches="tight")
+    plt.show()
