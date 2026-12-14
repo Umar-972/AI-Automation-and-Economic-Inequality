@@ -216,7 +216,6 @@ if __name__ == "__main__":
     df_old              = df[df[AGE].isin(["55–64", "65+"])]
     
     
-    
     # # Quantity of all students that use AI
     # students_used_AI  = (df_students[EVER_USED_AI] == "Yes").sum()
     # print(f"Percentage of all students that use AI: {students_used_AI/len(df_students)*100:.1f}% out of {len(df_students)}")
@@ -233,7 +232,7 @@ if __name__ == "__main__":
     # # Quantity of A Level students that use AI
     # AL_students       = df_students[df_students[HIGHEST_EDUCATION] == "A-level/equivalent"]
     # AL_AI             = AL_students[AL_students[EVER_USED_AI] == "Yes"]
-    # if len(GCSE_students) > 0:
+    # if len(AL_students) > 0:
     #     percentage_AL = len(AL_AI) / len(AL_students) * 100
     # else:
     #     percentage_AL = 0
@@ -242,7 +241,7 @@ if __name__ == "__main__":
     # # Quantity of Undergraduate degree students that use AI
     # Under_students    = df_students[df_students[HIGHEST_EDUCATION] == "Undergraduate degree"]
     # Under_AI          = Under_students[Under_students[EVER_USED_AI] == "Yes"]
-    # if len(GCSE_students) > 0:
+    # if len(Under_students) > 0:
     #     percentage_Under = len(Under_AI) / len(Under_students) * 100
     # else:
     #     percentage_Under = 0
@@ -251,7 +250,7 @@ if __name__ == "__main__":
     # # Quantity of Postgraduate degree students that use AI
     # Post_students     = df_students[df_students[HIGHEST_EDUCATION] == "Postgraduate degree"]
     # Post_AI           = Post_students[Post_students[EVER_USED_AI] == "Yes"]
-    # if len(GCSE_students) > 0:
+    # if len(Post_students) > 0:
     #     percentage_Post = len(Post_AI) / len(Post_students) * 100
     # else:
     #     percentage_Post = 0

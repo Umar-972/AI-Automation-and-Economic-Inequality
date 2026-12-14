@@ -34,6 +34,10 @@ student             :Final[str]  = "Student"
 retired             :Final[str]  = "Retired"
 consent             :Final[str]  = "Yes, I agree"
 EMPLOYMENT_STATUS   :Final[str]  = "What is your current employment status?"
+HIGHEST_EDUCATION   :Final[str]  = "Q4. What is your highest level of education?"
+EVER_USED_AI        :Final[str]  = "Q5. Have you ever used generative AI for work?"
+AGE                 :Final[str]  = "What is your age?"
+FREQUENCY_USE       :Final[str]  = "Q6. How frequently do you use generative AI?"
 
 custom_style = Style([
     ("pointer", "fg:#ff0066 bold"),        # style of the arrow (»)
@@ -62,7 +66,7 @@ def failsafe() -> dict[str, Path]:
         # Located in Scripts for Graphs / Data Files
         "annual": DATA_DIR / "Unemployment_rate_annual.csv",
         "quarterly": DATA_DIR / "Unemployment_rate_quarterly.csv",
-        "monthly": DATA_DIR / "Unemployment_rate_annual.csv",
+        "monthly": DATA_DIR / "Unemployment_rate_monthly.csv",
         "historical": DATA_DIR / "UNRTUKA.csv",
     }
 
@@ -132,7 +136,7 @@ def parse_unemployed_csv_anual(unemployment_data_file):
 
 def parse_unemployed_csv_quarterly(unemployment_data_file):
     # Quarterly data lines 56-275
-    df_unemployment_quarterly   = pd.read_csv(unemployment_data_file, header=None, nrows=220)
+    df_unemployment_quarterly   = pd.read_csv(unemployment_data_file, header=None)
 
     quarters        = df_unemployment_quarterly[0].to_list()
     rates_quarterly = df_unemployment_quarterly[1].to_list()
@@ -141,27 +145,27 @@ def parse_unemployed_csv_quarterly(unemployment_data_file):
 
 def parse_unemployed_csv_monthly(unemployment_data_file):
     # Monthly data lines 278-936
-    df_unemployment_monthly = pd.read_csv(unemployment_data_file,header=None, nrows=219)
+    df_unemployment_monthly = pd.read_csv(unemployment_data_file,header=None)
     return df_unemployment_monthly
 
 def ask_question():
     while True:
-        choice = questionary.select("What do you want to see? (Use up/down keys to select): ",
+        choice = questionary.select("\nWhat do you want to see? (Use up/down keys to select): ",
             choices=[
                 Separator("───x Data from survey x───"),
-                # TODO: better names
-                "1) Percentage of workers/ students/unemployed",
-                "2) Quantity of students who have used AI",
-                "3) Quantity of people who have used AI (grouped by age)",
+                # TODO: better names for titles
+                "Percentage of workers/ students/unemployed",
+                "Quantity of students who have used AI",
+                "Quantity of people who have used AI (grouped by age)",
                 BlankLine(),
                 Separator("───x Recent unemployemnt data x───"),
-                "2) Unemployment rates from 2020-2025",
-                "3) Unemployment from 1971-2025 Quarterly",
+                "Unemployment rates from 2020-2025",
+                "Unemployment from 1971-2025 Quarterly",
                 BlankLine(),
                 Separator("───x Unemployemnt data from Industrial Revolutions x───"),
-                "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)",
-                "5) UK Unemployment Rates, 1760-1840 (Second Industrial Revolution)",
-                "6) UK Unemployment Rates, 1760-1840 (Third Industrial Revolution)",
+                "UK Unemployment Rates, 1760 to 1840 (First Industrial Revolution)",
+                "UK Unemployment Rates, 1870 to 1914 (Second Industrial Revolution)",
+                "UK Unemployment Rates, 1950 to 1970 (Third Industrial Revolution)",
                 BlankLine(),
                 BlankLine(),
                 "Exit"], style=custom_style).ask()
@@ -175,7 +179,14 @@ def ask_question():
             sys.exit()
             
         return choice
+        
 
+def percentage(part, whole):
+    if whole == 0:
+        return 0.0
+    else:
+        return round((part/whole) * 100,1)
+    
 # Three industrial revolution time periods
 # 1 = 1760 to 1840
 # 2 = 1870 to 1914
@@ -242,7 +253,8 @@ if __name__ == "__main__":
     
     # Load survey data from data.csv
     df, consent_given, no_consent = to_df(files["data"], consent)
-
+    students = df[EMPLOYMENT_STATUS] == "Student"
+    
     # Separate respondents by employment status
     (df_full_time_employed, df_part_time_employed, df_self_employed, df_unemployed, df_students, de_retirees, pie_val) = employed_unemployed(df)
 
@@ -274,8 +286,7 @@ if __name__ == "__main__":
     
     choice = ask_question()
     
-    if choice == "1) Sample demographic data":
-        # TODO: add age separation charts etc 
+    if choice == "Percentage of workers/ students/unemployed":
         # Fig1.png
         labels = ["Full time employed","Part time employed", "Self employed","Unemployed", "Students", "Retirees"]
 
@@ -291,83 +302,90 @@ if __name__ == "__main__":
         plt.title("Employment status of respondents")
         plt.savefig("Data Analysis/Graphs/Fig1.png")
         plt.show()
-    elif choice == "2) Quantity of students who have used AI":
+
+        time.sleep(1.5)
+        choice = ask_question()
+        
+    elif choice == "Quantity of students who have used AI":
         # Quantity of all students that use AI
         students_used_AI  = (df_students[EVER_USED_AI] == "Yes").sum()
-        print(f"Percentage of all students that use AI: {students_used_AI/len(df_students)*100:.1f}% out of {len(df_students)}")
+        print(f"Percentage of all students that use AI: {percentage(students_used_AI,len(df_students))}% out of {len(df_students)}")
         
         # Quantity of GCSE students that use AI
         GCSE_students     = df_students[df_students[HIGHEST_EDUCATION] == "GCSE/equivalent or below"]
         GCSE_AI           = GCSE_students[GCSE_students[EVER_USED_AI] == "Yes"]
-        if len(GCSE_students) > 0:
-            percentage_GCSE = len(GCSE_AI) / len(GCSE_students) * 100
-        else:
-            percentage_GCSE = 0
-        print(f"Percentage of students (with highest education at GCSE or below) that use AI: {percentage_GCSE:.1f}%, from a total of {len(GCSE_students)}")
+        percentage_GCSE   = percentage(len(GCSE_AI), len(GCSE_students))
+        print(f"Percentage of students (with highest education at GCSE or below) that use AI: {percentage_GCSE}%, from a total of {len(GCSE_students)}")
     
         # Quantity of A Level students that use AI
         AL_students       = df_students[df_students[HIGHEST_EDUCATION] == "A-level/equivalent"]
         AL_AI             = AL_students[AL_students[EVER_USED_AI] == "Yes"]
-        if len(GCSE_students) > 0:
-            percentage_AL = len(AL_AI) / len(AL_students) * 100
-        else:
-            percentage_AL = 0
-        print(f"Percentage of students (with highest education at A Level) that use AI: {percentage_AL:.1f}%, from a total of {len(AL_students)}")
+        percentage_AL     = percentage(len(AL_AI), len(AL_students))
+        print(f"Percentage of students (with highest education at A Level) that use AI: {percentage_AL}%, from a total of {len(AL_students)}")
     
         # Quantity of Undergraduate degree students that use AI
         Under_students    = df_students[df_students[HIGHEST_EDUCATION] == "Undergraduate degree"]
         Under_AI          = Under_students[Under_students[EVER_USED_AI] == "Yes"]
-        if len(GCSE_students) > 0:
-            percentage_Under = len(Under_AI) / len(Under_students) * 100
-        else:
-            percentage_Under = 0
-        print(f"Percentage of students (with highest education at an Undergraduate degree) that use AI: {percentage_Under:.1f}%, from a total of {len(Under_students)}")
-    
-    elif choice == "3) Quantity of people who have used AI (grouped by age)":
-        # Quantity of Postgraduate degree students that use AI
+        percentage_Under  = percentage(len(Under_AI), len(Under_students))
+        print(f"Percentage of students (with highest education at an Undergraduate degree) that use AI: {percentage_Under}%, from a total of {len(Under_students)}")
+
+         # Quantity of Postgraduate degree students that use AI
         Post_students     = df_students[df_students[HIGHEST_EDUCATION] == "Postgraduate degree"]
         Post_AI           = Post_students[Post_students[EVER_USED_AI] == "Yes"]
-        if len(GCSE_students) > 0:
-            percentage_Post = len(Post_AI) / len(Post_students) * 100
-        else:
-            percentage_Post = 0
-        print(f"Percentage of students (with highest education at a Postgraduate degree) that use AI: {percentage_Post:.1f}%, from a total of {len(Post_students)}")
+        percentage_Post   = percentage(len(Post_AI), len(Post_students))
+        print(f"Percentage of students (with highest education at a Postgraduate degree) that use AI: {percentage_Post}%, from a total of {len(Post_students)}")
+        
+        time.sleep(1.5)
+        choice = ask_question()
+    
+    elif choice == "Quantity of people who have used AI (grouped by age)":
     
         # Under 18 that use AI
         U18               = df[df[AGE] == "Under 18"]
         U18_AI            = U18[U18[EVER_USED_AI] == "Yes"]
-        percentage_U18    = len(U18_AI) / len(U18) * 100
-        U18_Daily         = U18[U18[FREQUENCY_USE] == "Daily"]
-        U18_Daily_per     = len(U18_Daily) / len(U18) * 100
-        print(f"Percentage of under 18s that have used AI: {percentage_U18:.1f}%, from a total of {len(U18)} with {U18_Daily_per:.1f}% using AI daily")
+        if U18_AI !=  0:
+            percentage_U18    = len(U18_AI) / len(U18) * 100
+            U18_Daily         = U18[U18[FREQUENCY_USE] == "Daily"]
+            U18_Daily_percent     = len(U18_Daily) / len(U18) * 100
+            print(f"Percentage of under 18s that have used AI: {percentage_U18}%, from a total of {len(U18)} with {U18_Daily_percent:.1f}% using AI daily")
+        else:
+            print("Percentage of under 18s that have used AI: 0%")
         
         # 18-24 that use AI
         _18_24            = df[df[AGE] == "18–24"]
         _18_24_AI         = _18_24[_18_24[EVER_USED_AI] == "Yes"]
-        percentage_18_24  = len(_18_24_AI) / len(_18_24) * 100
-        _18_24_Daily      = _18_24[_18_24[FREQUENCY_USE] == "Daily"]
-        _18_24_Daily_per  = len(_18_24_Daily) / len(_18_24) * 100
-        print(f"Percentage of people aged 18 to 24 that have used AI: {percentage_18_24:.1f}%, from a total of {len(_18_24)} with {_18_24_Daily_per:.1f}% using AI daily")
-        
+        if _18_24_AI != 0:
+            percentage_18_24  = len(_18_24_AI) / len(_18_24) * 100
+            _18_24_Daily      = _18_24[_18_24[FREQUENCY_USE] == "Daily"]
+            _18_24_Daily_percent  = len(_18_24_Daily) / len(_18_24) * 100
+            print(f"Percentage of people aged 18 to 24 that have used AI: {percentage_18_24}%, from a total of {len(_18_24)} with {_18_24_Daily_percent:.1f}% using AI daily")
+        else:
+            print("Percentage of people aged 18 to 24 that have used AI: 0%")
+            
         # 25-34
         _25_34            = df[df[AGE] == "25–34"]
         _25_34_AI         = _25_34[_25_34[EVER_USED_AI] == "Yes"]
-        percentage_25_34  = len(_25_34_AI) / len(_25_34) * 100
-        _25_34_Daily      = _25_34[_25_34[FREQUENCY_USE] == "Daily"]
-        _25_34_Daily_per  = len(_25_34_Daily) / len(_25_34) * 100
-        print(f"Percentage of people aged 25 to 34 that have used AI: {percentage_25_34:.1f}%, from a total of {len(_25_34)} with {_25_34_Daily_per:.1f}% using AI daily")
-    
-
+        if _25_34_AI != 0:
+            percentage_25_34  = len(_25_34_AI) / len(_25_34) * 100
+            _25_34_Daily      = _25_34[_25_34[FREQUENCY_USE] == "Daily"]
+            _25_34_Daily_percent  = len(_25_34_Daily) / len(_25_34) * 100
+            print(f"Percentage of people aged 25 to 34 that have used AI: {percentage_25_34:.1f}%, from a total of {len(_25_34)} with {_25_34_Daily_percent:.1f}% using AI daily")
         
-    elif choice == "2) Unemployment rates from 2020-2025":
+        time.sleep(1.5)
+        choice = ask_question()
+        
+    elif choice == "Unemployment rates from 2020-2025":
         # Fig2.png
         plt.figure()
         plt.plot(final_5_yr, final_5_rates, marker="o")
         plt.title("Unemployment rates from 2020-2025")
         plt.savefig("Data Analysis/Graphs/Fig2.png", dpi=300, bbox_inches="tight")
-        plt.show()    
+        plt.show()
+        
+        time.sleep(1.5)
+        choice = ask_question()
 
-    elif choice == "3) Unemployment from 1971-2025 Quarterly":
+    elif choice == "Unemployment from 1971-2025 Quarterly":
         # Fig3.png
         plt.figure(figsize=(12, 6))
         plt.plot(quarters, rates_quarterly)
@@ -379,7 +397,10 @@ if __name__ == "__main__":
         plt.savefig("Data Analysis/Graphs/Fig3.png", dpi=300, bbox_inches="tight")
         plt.show()
         
-    elif choice == "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)":
+        time.sleep(1.5)
+        choice = ask_question()
+        
+    elif choice == "UK Unemployment Rates, 1760 to 1840 (First Industrial Revolution)":
         # Fig4a.png
         plt.figure(figsize=(12, 6))
         plt.plot(years_60_40, rates_60_40)
@@ -391,7 +412,11 @@ if __name__ == "__main__":
         plt.savefig("Data Analysis/Graphs/Fig4a.png", dpi=300)
         plt.show()
         
-    
+        time.sleep(1.5)
+        choice = ask_question()
+        
+
+    elif choice == "UK Unemployment Rates, 1870 to 1914 (Second Industrial Revolution)":
         # Fig4b.png
         plt.figure(figsize=(12, 6))
         plt.plot(years_70_14, rates_70_14, marker="o")
@@ -403,6 +428,10 @@ if __name__ == "__main__":
         plt.savefig("Data Analysis/Graphs/Fig4b.png", dpi=300, bbox_inches="tight")
         plt.show()
         
+        time.sleep(1.5)
+        choice = ask_question()
+        
+    elif choice == "UK Unemployment Rates, 1950 to 1970 (Third Industrial Revolution)":
         # Fig4c.png
         plt.figure(figsize=(12, 6))
         plt.plot(years_50_70, rates_50_70, marker="o")
@@ -413,3 +442,6 @@ if __name__ == "__main__":
         plt.tight_layout()
         plt.savefig("Data Analysis/Graphs/Fig4c.png", dpi=300, bbox_inches="tight")
         plt.show()
+        
+        time.sleep(1.5)
+        choice = ask_question()
