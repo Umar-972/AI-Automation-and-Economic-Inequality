@@ -149,7 +149,10 @@ def ask_question():
         choice = questionary.select("What do you want to see? (Use up/down keys to select): ",
             choices=[
                 Separator("───x Data from survey x───"),
-                "1) Sample demographic",
+                # TODO: better names
+                "1) Percentage of workers/ students/unemployed",
+                "2) Quantity of students who have used AI",
+                "3) Quantity of people who have used AI (grouped by age)",
                 BlankLine(),
                 Separator("───x Recent unemployemnt data x───"),
                 "2) Unemployment rates from 2020-2025",
@@ -271,7 +274,7 @@ if __name__ == "__main__":
     
     choice = ask_question()
     
-    if choice == "1) Sample demographic":
+    if choice == "1) Sample demographic data":
         # TODO: add age separation charts etc 
         # Fig1.png
         labels = ["Full time employed","Part time employed", "Self employed","Unemployed", "Students", "Retirees"]
@@ -288,19 +291,83 @@ if __name__ == "__main__":
         plt.title("Employment status of respondents")
         plt.savefig("Data Analysis/Graphs/Fig1.png")
         plt.show()
-        plt.close()
+    elif choice == "2) Quantity of students who have used AI":
+        # Quantity of all students that use AI
+        students_used_AI  = (df_students[EVER_USED_AI] == "Yes").sum()
+        print(f"Percentage of all students that use AI: {students_used_AI/len(df_students)*100:.1f}% out of {len(df_students)}")
         
-    if choice == "2) Unemployment rates from 2020-2025":
+        # Quantity of GCSE students that use AI
+        GCSE_students     = df_students[df_students[HIGHEST_EDUCATION] == "GCSE/equivalent or below"]
+        GCSE_AI           = GCSE_students[GCSE_students[EVER_USED_AI] == "Yes"]
+        if len(GCSE_students) > 0:
+            percentage_GCSE = len(GCSE_AI) / len(GCSE_students) * 100
+        else:
+            percentage_GCSE = 0
+        print(f"Percentage of students (with highest education at GCSE or below) that use AI: {percentage_GCSE:.1f}%, from a total of {len(GCSE_students)}")
+    
+        # Quantity of A Level students that use AI
+        AL_students       = df_students[df_students[HIGHEST_EDUCATION] == "A-level/equivalent"]
+        AL_AI             = AL_students[AL_students[EVER_USED_AI] == "Yes"]
+        if len(GCSE_students) > 0:
+            percentage_AL = len(AL_AI) / len(AL_students) * 100
+        else:
+            percentage_AL = 0
+        print(f"Percentage of students (with highest education at A Level) that use AI: {percentage_AL:.1f}%, from a total of {len(AL_students)}")
+    
+        # Quantity of Undergraduate degree students that use AI
+        Under_students    = df_students[df_students[HIGHEST_EDUCATION] == "Undergraduate degree"]
+        Under_AI          = Under_students[Under_students[EVER_USED_AI] == "Yes"]
+        if len(GCSE_students) > 0:
+            percentage_Under = len(Under_AI) / len(Under_students) * 100
+        else:
+            percentage_Under = 0
+        print(f"Percentage of students (with highest education at an Undergraduate degree) that use AI: {percentage_Under:.1f}%, from a total of {len(Under_students)}")
+    
+    elif choice == "3) Quantity of people who have used AI (grouped by age)":
+        # Quantity of Postgraduate degree students that use AI
+        Post_students     = df_students[df_students[HIGHEST_EDUCATION] == "Postgraduate degree"]
+        Post_AI           = Post_students[Post_students[EVER_USED_AI] == "Yes"]
+        if len(GCSE_students) > 0:
+            percentage_Post = len(Post_AI) / len(Post_students) * 100
+        else:
+            percentage_Post = 0
+        print(f"Percentage of students (with highest education at a Postgraduate degree) that use AI: {percentage_Post:.1f}%, from a total of {len(Post_students)}")
+    
+        # Under 18 that use AI
+        U18               = df[df[AGE] == "Under 18"]
+        U18_AI            = U18[U18[EVER_USED_AI] == "Yes"]
+        percentage_U18    = len(U18_AI) / len(U18) * 100
+        U18_Daily         = U18[U18[FREQUENCY_USE] == "Daily"]
+        U18_Daily_per     = len(U18_Daily) / len(U18) * 100
+        print(f"Percentage of under 18s that have used AI: {percentage_U18:.1f}%, from a total of {len(U18)} with {U18_Daily_per:.1f}% using AI daily")
+        
+        # 18-24 that use AI
+        _18_24            = df[df[AGE] == "18–24"]
+        _18_24_AI         = _18_24[_18_24[EVER_USED_AI] == "Yes"]
+        percentage_18_24  = len(_18_24_AI) / len(_18_24) * 100
+        _18_24_Daily      = _18_24[_18_24[FREQUENCY_USE] == "Daily"]
+        _18_24_Daily_per  = len(_18_24_Daily) / len(_18_24) * 100
+        print(f"Percentage of people aged 18 to 24 that have used AI: {percentage_18_24:.1f}%, from a total of {len(_18_24)} with {_18_24_Daily_per:.1f}% using AI daily")
+        
+        # 25-34
+        _25_34            = df[df[AGE] == "25–34"]
+        _25_34_AI         = _25_34[_25_34[EVER_USED_AI] == "Yes"]
+        percentage_25_34  = len(_25_34_AI) / len(_25_34) * 100
+        _25_34_Daily      = _25_34[_25_34[FREQUENCY_USE] == "Daily"]
+        _25_34_Daily_per  = len(_25_34_Daily) / len(_25_34) * 100
+        print(f"Percentage of people aged 25 to 34 that have used AI: {percentage_25_34:.1f}%, from a total of {len(_25_34)} with {_25_34_Daily_per:.1f}% using AI daily")
+    
+
+        
+    elif choice == "2) Unemployment rates from 2020-2025":
         # Fig2.png
         plt.figure()
         plt.plot(final_5_yr, final_5_rates, marker="o")
         plt.title("Unemployment rates from 2020-2025")
         plt.savefig("Data Analysis/Graphs/Fig2.png", dpi=300, bbox_inches="tight")
-        plt.show()
-        plt.close()
-        sys.exit()
+        plt.show()    
 
-    if choice == "3) Unemployment from 1971-2025 Quarterly":
+    elif choice == "3) Unemployment from 1971-2025 Quarterly":
         # Fig3.png
         plt.figure(figsize=(12, 6))
         plt.plot(quarters, rates_quarterly)
@@ -311,41 +378,38 @@ if __name__ == "__main__":
         plt.tight_layout()
         plt.savefig("Data Analysis/Graphs/Fig3.png", dpi=300, bbox_inches="tight")
         plt.show()
-        plt.close()
-        sys.exit()
-            
-    # sys.exit()
-    # Fig4a.png
-    plt.figure(figsize=(12, 6))
-    plt.plot(years_60_40, rates_60_40)
-    plt.title("UK Unemployment Rates, 1760-1840 (First Industrial Revolution)")
-    plt.xlabel("Year")
-    plt.ylabel("Unemployment rate (%)")
-    plt.xticks(years_60_40[::4], rotation=45)
-    plt.tight_layout()
-    plt.savefig("Data Analysis/Graphs/Fig4a.png", dpi=300)
-    plt.show()
-    plt.close()
+        
+    elif choice == "4) UK Unemployment Rates, 1760-1840 (First Industrial Revolution)":
+        # Fig4a.png
+        plt.figure(figsize=(12, 6))
+        plt.plot(years_60_40, rates_60_40)
+        plt.title("UK Unemployment Rates, 1760-1840 (First Industrial Revolution)")
+        plt.xlabel("Year")
+        plt.ylabel("Unemployment rate (%)")
+        plt.xticks(years_60_40[::4], rotation=45)
+        plt.tight_layout()
+        plt.savefig("Data Analysis/Graphs/Fig4a.png", dpi=300)
+        plt.show()
+        
     
-    # Fig4b.png
-    plt.figure(figsize=(12, 6))
-    plt.plot(years_70_14, rates_70_14, marker="o")
-    plt.title("UK Unemployment Rates, 1870-1914 (Second Industrial Revolution)")
-    plt.xlabel("Year")
-    plt.ylabel("Unemployment rate (%)")
-    plt.xticks(years_70_14[::2], rotation=45)
-    plt.tight_layout()
-    plt.savefig("Data Analysis/Graphs/Fig4b.png", dpi=300, bbox_inches="tight")
-    plt.show()
-    plt.close()
-    
-    # Fig4c.png
-    plt.figure(figsize=(12, 6))
-    plt.plot(years_50_70, rates_50_70, marker="o")
-    plt.title("UK Unemployment Rates, 1950-1970 (Third Industrial Revolution)")
-    plt.xlabel("Year")
-    plt.ylabel("Unemployment rate (%)")
-    plt.xticks(years_50_70[::2], rotation=45)
-    plt.tight_layout()
-    plt.savefig("Data Analysis/Graphs/Fig4c.png", dpi=300, bbox_inches="tight")
-    plt.show()
+        # Fig4b.png
+        plt.figure(figsize=(12, 6))
+        plt.plot(years_70_14, rates_70_14, marker="o")
+        plt.title("UK Unemployment Rates, 1870-1914 (Second Industrial Revolution)")
+        plt.xlabel("Year")
+        plt.ylabel("Unemployment rate (%)")
+        plt.xticks(years_70_14[::2], rotation=45)
+        plt.tight_layout()
+        plt.savefig("Data Analysis/Graphs/Fig4b.png", dpi=300, bbox_inches="tight")
+        plt.show()
+        
+        # Fig4c.png
+        plt.figure(figsize=(12, 6))
+        plt.plot(years_50_70, rates_50_70, marker="o")
+        plt.title("UK Unemployment Rates, 1950-1970 (Third Industrial Revolution)")
+        plt.xlabel("Year")
+        plt.ylabel("Unemployment rate (%)")
+        plt.xticks(years_50_70[::2], rotation=45)
+        plt.tight_layout()
+        plt.savefig("Data Analysis/Graphs/Fig4c.png", dpi=300, bbox_inches="tight")
+        plt.show()
