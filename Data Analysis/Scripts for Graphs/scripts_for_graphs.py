@@ -154,7 +154,7 @@ def ask_question():
             choices=[
                 Separator("───x Data from survey x───"),
                 # TODO: better names for titles
-                "Percentage of workers/ students/unemployed",
+                "Percentage of workers/students/unemployed",
                 "Quantity of students who have used AI",
                 "Quantity of people who have used AI (grouped by age)",
                 BlankLine(),
@@ -179,14 +179,16 @@ def ask_question():
             sys.exit()
             
         return choice
-        
 
 def percentage(part, whole):
     if whole == 0:
         return 0.0
     else:
         return round((part/whole) * 100,1)
-    
+
+def wait():
+    time.sleep(2)
+
 # Three industrial revolution time periods
 # 1 = 1760 to 1840
 # 2 = 1870 to 1914
@@ -242,8 +244,6 @@ def parse_UNRTUKA_third(file):
 
     return df_1950_to_1970, years_50_70, rates_50_70
 
-def wait():
-    time.sleep(2)
 #-------------------------
 # Main Program
 #-------------------------
@@ -255,10 +255,12 @@ if __name__ == "__main__":
     
     # Load survey data from data.csv
     df, consent_given, no_consent = to_df(files["data"], consent)
-    students = df[EMPLOYMENT_STATUS] == "Student"
     
     # Separate respondents by employment status
     (df_full_time_employed, df_part_time_employed, df_self_employed, df_unemployed, df_students, de_retirees, pie_val) = employed_unemployed(df)
+
+    #Calculate unemployemnt times
+    df_unemployed_times = df_unemployed.time
 
     # Load unemployment stats
     (df_unemployment_anual, years, rates_anual, final_5_yr, final_5_rates) = parse_unemployed_csv_anual(files["annual"])
@@ -272,7 +274,7 @@ if __name__ == "__main__":
    
     # Calculates Percentages for (un)employed stats
     if consent_given == 0:
-        raise ValueError(
+        raise ValuEError(
             "Cannot calculate respondent percentages: "
         "no valid consent responses were recorded."
     )
@@ -288,7 +290,7 @@ if __name__ == "__main__":
     
     choice = ask_question()
     
-    if choice == "Percentage of workers/ students/unemployed":
+    if choice == "Percentage of workers/students/unemployed":
         # Fig1.png
         labels = ["Full time employed","Part time employed", "Self employed","Unemployed", "Students", "Retirees"]
 
@@ -355,7 +357,7 @@ if __name__ == "__main__":
         if _18_24_AI != 0:
             percentage_18_24  = percentage(len(_18_24_AI), len(_18_24))
             _18_24_Daily      = _18_24[_18_24[FREQUENCY_USE] == "Daily"]
-            _18_24_Daily_percent  = len(_18_24_Daily) / len(_18_24) * 100
+            _18_24_Daily_percent  = percentage(len(_18_24_Daily),len(_18_24))
             print(f"Percentage of people aged 18 to 24 that have used AI: {percentage_18_24}%, from a total of {len(_18_24)} with {_18_24_Daily_percent}% using AI daily")
         else:
             print("Percentage of people aged 18 to 24 that have used AI: 0%")
@@ -443,3 +445,18 @@ if __name__ == "__main__":
         
         wait()
         choice = ask_question()
+
+    # avg unemployemt period
+    plt.figure(figsize=(12,6))
+
+
+
+
+# Note:
+#  As this EPQ is intended for a non-specialist audience, I have included detailed comments throughout the code. 
+#  These explain the purpose of each section, the reasoning behind key decisions, and how the different 
+#  components of the program work. This is intended to make the implementation understandable to someone without specialist
+#  programming knowledge and to demonstrate my understanding of the code and the development process.
+
+#  This note is included because leaving a lot of comments can indicate that the program has been 'vibe-coded',
+#  meaning it has been produced by an LLM/AI
